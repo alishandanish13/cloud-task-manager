@@ -1,0 +1,2 @@
+# Keep Linux line endings, even on Windows. Scripts break in Docker and Jenkins otherwise.
+* text=auto eol=lf

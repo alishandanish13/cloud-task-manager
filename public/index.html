@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Task Manager</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Cloud Task Manager</h1>
+    <p>Plan the work, assign it, and follow the progress.</p>
+  </header>
+
+  <main>
+    <p id="message" role="alert" hidden></p>
+
+    <section aria-labelledby="dashboard-title">
+      <h2 id="dashboard-title">Dashboard</h2>
+      <div id="cards" class="cards"></div>
+      <label for="progress">Completed: <span id="progress-text">0%</span></label>
+      <progress id="progress" max="100" value="0"></progress>
+      <ul id="workload" class="workload"></ul>
+    </section>
+
+    <section aria-labelledby="tasks-title">
+      <h2 id="tasks-title">Tasks</h2>
+      <form id="task-form">
+        <input name="title" placeholder="Task title" maxlength="120" required aria-label="Task title">
+        <input name="description" placeholder="Details (optional)" maxlength="500" aria-label="Details">
+        <select name="assigneeId" id="assignee" aria-label="Assign to"></select>
+        <input name="dueDate" type="date" aria-label="Due date">
+        <button type="submit">Add task</button>
+      </form>
+      <label class="filter">Show
+        <select id="filter">
+          <option value="">All tasks</option>
+          <option value="todo">To do</option>
+          <option value="in-progress">In progress</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
+      <ul id="task-list" class="list"></ul>
+    </section>
+
+    <section aria-labelledby="members-title">
+      <h2 id="members-title">Team members</h2>
+      <form id="member-form">
+        <input name="name" placeholder="Name" maxlength="60" required aria-label="Member name">
+        <input name="role" placeholder="Role (optional)" maxlength="60" aria-label="Role">
+        <button type="submit">Add member</button>
+      </form>
+      <ul id="member-list" class="list"></ul>
+    </section>
+  </main>
+
+  <footer id="build-info">Checking version…</footer>
+</body>
+</html>

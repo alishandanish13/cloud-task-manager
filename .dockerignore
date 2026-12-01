@@ -1,0 +1,18 @@
+# Files that must not go into the image.
+node_modules
+data
+reports
+.git
+.github
+test
+docs
+azure
+jenkins
+scripts
+*.md
+*.log
+Dockerfile
+Jenkinsfile
+.env
+.env.*
+.azure

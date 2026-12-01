@@ -1,0 +1,19 @@
+{
+  "name": "cloud-task-manager",
+  "version": "1.0.0",
+  "description": "A small task management web app, deployed to Microsoft Azure with Jenkins and GitHub Actions",
+  "private": true,
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node scripts/build-check.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:ci": "node -e \"require('fs').mkdirSync('reports',{recursive:true})\" && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml \"test/*.test.js\""
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
