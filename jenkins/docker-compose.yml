@@ -1,0 +1,21 @@
+# Runs Jenkins on your own computer only: http://localhost:8080
+# Start it with:  bash jenkins/start.sh
+name: cloud-task-manager-ci
+
+services:
+  jenkins:
+    build: .
+    image: cloud-task-manager-jenkins:local
+    container_name: jenkins
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      # Lets Jenkins build images with your computer's Docker.
+      # Warning: this gives Jenkins full control of this computer. Use it for learning only.
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-0}"
+
+volumes:
+  jenkins_home:
