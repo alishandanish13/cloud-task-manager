@@ -17,8 +17,8 @@ One shared board that answers those three questions.
 | Module | Features |
 |---|---|
 | Members | Add and remove team members, with an optional role |
-| Tasks | Add a task, assign it, set a due date, move it through To do, In progress and Done, filter by status, delete |
-| Dashboard | Totals by status, overdue and unassigned tasks, percent completed, progress of each member |
+| Tasks | Add a task, assign it, set a due date and a priority (low, medium, high), move it through To do, In progress and Done, filter by status, delete |
+| Dashboard | Totals by status, overdue, unassigned and high priority tasks, percent completed, progress of each member |
 
 ## Technologies
 

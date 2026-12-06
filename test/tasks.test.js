@@ -68,3 +68,36 @@ test('a task can be deleted only once', async (t) => {
   assert.equal((await app.request('DELETE', `/api/tasks/${task.body.id}`)).status, 204);
   assert.equal((await app.request('DELETE', `/api/tasks/${task.body.id}`)).status, 404);
 });
+
+test('a task has a priority: medium by default, and it can be changed', async (t) => {
+  const app = await startTestApp();
+  t.after(app.stop);
+
+  const created = await app.request('POST', '/api/tasks', { title: 'Plan the demo' });
+  assert.equal(created.body.priority, 'medium');
+
+  const urgent = await app.request('POST', '/api/tasks', { title: 'Fix the server', priority: 'high' });
+  assert.equal(urgent.body.priority, 'high');
+
+  const changed = await app.request('PATCH', `/api/tasks/${created.body.id}`, { priority: 'low' });
+  assert.equal(changed.body.priority, 'low');
+});
+
+test('an unknown priority is rejected', async (t) => {
+  const app = await startTestApp();
+  t.after(app.stop);
+
+  const result = await app.request('POST', '/api/tasks', { title: 'Task', priority: 'urgent' });
+  assert.equal(result.status, 400);
+});
+
+test('tasks saved without a priority are shown as medium', async (t) => {
+  const { createStore } = require('../src/store');
+  const store = createStore();
+  store.data.tasks.push({ id: 1, title: 'Old task', status: 'todo', assigneeId: null, dueDate: '' });
+  const app = await startTestApp(store);
+  t.after(app.stop);
+
+  const list = await app.request('GET', '/api/tasks');
+  assert.equal(list.body[0].priority, 'medium');
+});

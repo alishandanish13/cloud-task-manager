@@ -8,7 +8,7 @@ const data = {
   members: [{ id: 1, name: 'Sample' }],
   tasks: [
     { id: 2, status: 'done', dueDate: '2026-01-01', assigneeId: 1 },
-    { id: 3, status: 'todo', dueDate: '2026-01-01', assigneeId: 1 },
+    { id: 3, status: 'todo', dueDate: '2026-01-01', assigneeId: 1, priority: 'high' },
     { id: 4, status: 'in-progress', dueDate: '2026-12-31', assigneeId: null },
     { id: 5, status: 'todo', dueDate: '', assigneeId: null },
   ],
@@ -32,4 +32,8 @@ test('dashboard shows the work of each member', () => {
 
 test('an empty board is 0 percent complete', () => {
   assert.equal(buildSummary({ members: [], tasks: [] }, '2026-06-01').completionPercent, 0);
+});
+
+test('the dashboard counts unfinished high priority tasks', () => {
+  assert.equal(buildSummary(data, '2026-06-01').highPriority, 1);
 });
