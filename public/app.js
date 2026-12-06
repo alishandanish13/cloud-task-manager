@@ -48,6 +48,7 @@ function renderDashboard(summary) {
     ['Done', summary.byStatus.done],
     ['Overdue', summary.overdue],
     ['Unassigned', summary.unassigned],
+    ['High priority', summary.highPriority],
   ];
   $('#cards').replaceChildren(
     ...cards.map(([label, value]) => {
@@ -94,7 +95,7 @@ function renderTasks(tasks, members) {
     ...tasks.map((task) => {
       const item = element('li', undefined, task.status);
       const text = element('div', undefined, 'grow');
-      const details = [names.get(task.assigneeId) || 'Unassigned'];
+      const details = [names.get(task.assigneeId) || 'Unassigned', `${task.priority} priority`];
       if (task.dueDate) details.push(`due ${task.dueDate}`);
       if (task.description) details.push(task.description);
       text.append(element('strong', task.title), element('small', details.join(' · ')));

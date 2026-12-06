@@ -29,6 +29,7 @@ function buildSummary({ members, tasks }, today) {
     byStatus,
     overdue,
     unassigned: tasks.filter((t) => !t.assigneeId).length,
+    highPriority: tasks.filter((t) => t.priority === 'high' && t.status !== 'done').length,
     completionPercent,
     byMember,
   };

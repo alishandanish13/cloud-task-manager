@@ -6,7 +6,19 @@ const express = require('express');
 const { HttpError, readText, findById } = require('../http');
 
 const STATUSES = ['todo', 'in-progress', 'done'];
+const PRIORITIES = ['low', 'medium', 'high'];
 const MAX_TASKS = 500;
+
+// Tasks saved before priorities existed count as "medium".
+const withPriority = (task) => ({ ...task, priority: task.priority ?? 'medium' });
+
+function readPriority(value) {
+  if (value === undefined || value === null || value === '') return 'medium';
+  if (!PRIORITIES.includes(value)) {
+    throw new HttpError(400, `priority must be one of: ${PRIORITIES.join(', ')}`);
+  }
+  return value;
+}
 
 function readStatus(value) {
   if (!STATUSES.includes(value)) {
@@ -40,9 +52,9 @@ function tasksRouter(store) {
 
   router.get('/', (req, res) => {
     const { status } = req.query;
-    if (status === undefined) return res.json(store.data.tasks);
+    if (status === undefined) return res.json(store.data.tasks.map(withPriority));
     readStatus(status);
-    return res.json(store.data.tasks.filter((task) => task.status === status));
+    return res.json(store.data.tasks.filter((task) => task.status === status).map(withPriority));
   });
 
   router.post('/', (req, res) => {
@@ -54,6 +66,7 @@ function tasksRouter(store) {
       description: readText(req.body, 'description', { max: 500 }),
       assigneeId: readAssignee(store, req.body.assigneeId),
       dueDate: readDueDate(req.body),
+      priority: readPriority(req.body.priority),
       status: 'todo',
       createdAt: new Date().toISOString(),
     };
@@ -74,11 +87,12 @@ function tasksRouter(store) {
     if ('description' in body) changes.description = readText(body, 'description', { max: 500 });
     if ('assigneeId' in body) changes.assigneeId = readAssignee(store, body.assigneeId);
     if ('dueDate' in body) changes.dueDate = readDueDate(body);
+    if ('priority' in body) changes.priority = readPriority(body.priority);
     if (Object.keys(changes).length === 0) throw new HttpError(400, 'Nothing to change');
 
     Object.assign(task, changes);
     store.save();
-    res.json(task);
+    res.json(withPriority(task));
   });
 
   router.delete('/:id', (req, res) => {
@@ -91,4 +105,4 @@ function tasksRouter(store) {
   return router;
 }
 
-module.exports = { tasksRouter, STATUSES };
+module.exports = { tasksRouter, STATUSES, PRIORITIES };
