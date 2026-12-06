@@ -10,7 +10,7 @@ test('a new task starts as "todo"', async (t) => {
 
   const result = await app.request('POST', '/api/tasks', { title: 'Create Dockerfile' });
   assert.equal(result.status, 201);
-  assert.equal(result.body.status, 'doing');
+  assert.equal(result.body.status, 'todo');
 });
 
 test('invalid tasks are rejected', async (t) => {
