@@ -101,3 +101,39 @@ test('tasks saved without a priority are shown as medium', async (t) => {
   const list = await app.request('GET', '/api/tasks');
   assert.equal(list.body[0].priority, 'medium');
 });
+
+test('GET /api/tasks/:id returns a single task', async (t) => {
+  const { createStore } = require('../src/store');
+  const store = createStore();
+  store.data.tasks.push({ id: 99, title: 'Legacy task', status: 'todo', assigneeId: null, dueDate: '' });
+  const app = await startTestApp(store);
+  t.after(app.stop);
+
+  const created = await app.request('POST', '/api/tasks', { title: 'Current task', priority: 'high' });
+  const fetched = await app.request('GET', `/api/tasks/${created.body.id}`);
+  assert.equal(fetched.status, 200);
+  assert.equal(fetched.body.id, created.body.id);
+  assert.equal(fetched.body.title, 'Current task');
+  assert.equal(fetched.body.priority, 'high');
+
+  const legacy = await app.request('GET', '/api/tasks/99');
+  assert.equal(legacy.status, 200);
+  assert.equal(legacy.body.priority, 'medium');
+});
+
+test('GET /api/tasks/:id returns 404 for an unknown id', async (t) => {
+  const app = await startTestApp();
+  t.after(app.stop);
+
+  const res = await app.request('GET', '/api/tasks/999');
+  assert.equal(res.status, 404);
+});
+
+test('GET /api/tasks/:id returns 404 after the task is deleted', async (t) => {
+  const app = await startTestApp();
+  t.after(app.stop);
+
+  const created = await app.request('POST', '/api/tasks', { title: 'Delete me' });
+  assert.equal((await app.request('DELETE', `/api/tasks/${created.body.id}`)).status, 204);
+  assert.equal((await app.request('GET', `/api/tasks/${created.body.id}`)).status, 404);
+});

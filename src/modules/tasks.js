@@ -57,6 +57,11 @@ function tasksRouter(store) {
     return res.json(store.data.tasks.filter((task) => task.status === status).map(withPriority));
   });
 
+  router.get('/:id', (req, res) => {
+    const task = findById(store.data.tasks, req.params.id, 'Task');
+    res.json(withPriority(task));
+  });
+
   router.post('/', (req, res) => {
     const title = readText(req.body, 'title', { required: true, max: 120 });
     if (store.data.tasks.length >= MAX_TASKS) throw new HttpError(409, 'Task limit reached');
