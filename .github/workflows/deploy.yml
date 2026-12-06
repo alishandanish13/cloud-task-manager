@@ -1,0 +1,112 @@
+# CD: test, publish the image to Docker Hub, deploy to Azure and verify.
+#
+# Needs in GitHub (Settings > Secrets and variables > Actions):
+#   Secrets:   DOCKERHUB_USERNAME, DOCKERHUB_TOKEN,
+#              AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+#   Variables: AZURE_RESOURCE_GROUP, AZURE_WEBAPP_NAME
+#              DEPLOY_ENABLED (optional, set to "false" to pause GitHub deployments)
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rollback_tag:
+        description: "Recovery: existing image tag to redeploy (for example gha-1a2b3c4). Empty = normal release."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# Only one deployment at a time.
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+env:
+  APP_NAME: cloud-task-manager
+
+jobs:
+  ci:
+    if: ${{ !inputs.rollback_tag }}
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Build and push image
+    needs: ci
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Choose the image tag
+        id: meta
+        run: |
+          sha="$(git rev-parse HEAD | cut -c1-7)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tag=gha-$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.sha }}
+            BUILT_BY=github-actions
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:${{ steps.meta.outputs.tag }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.APP_NAME }}:latest
+
+  deploy:
+    name: Deploy and verify
+    needs: publish
+    # Runs after a successful publish, or for a rollback (where publish is skipped).
+    if: >-
+      ${{ !cancelled() && vars.DEPLOY_ENABLED != 'false' &&
+      (needs.publish.result == 'success' ||
+      (inputs.rollback_tag != '' && needs.publish.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets this job sign in to Azure with OpenID Connect
+    env:
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      IMAGE_TAG: ${{ inputs.rollback_tag || needs.publish.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the image tag
+        run: |
+          if [[ ! "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+            echo "The image tag contains characters that are not allowed."
+            exit 1
+          fi
+
+      - name: Sign in to Azure (OpenID Connect, no stored password)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy
+        run: bash scripts/azure-deploy.sh "$DOCKERHUB_USERNAME/$APP_NAME:$IMAGE_TAG"
+
+      - name: Verify
+        run: |
+          host="$(az webapp show --name "$AZURE_WEBAPP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" --query defaultHostName --output tsv)"
+          bash scripts/verify-deployment.sh "https://$host" "${IMAGE_TAG##*-}"
+          echo "Deployed \`$IMAGE_TAG\` to https://$host" >> "$GITHUB_STEP_SUMMARY"

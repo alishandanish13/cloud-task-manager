@@ -1,0 +1,47 @@
+# CI: install, build, test and check the Docker image. Nothing is published or deployed.
+name: CI
+
+on:
+  push:
+    branches-ignore: [main] # "main" is handled by deploy.yml, which calls this file
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Install, build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm run test:ci
+
+  docker:
+    name: Docker build check
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image and smoke test it
+        run: |
+          sha="$(git rev-parse HEAD | cut -c1-7)"
+          docker build --build-arg APP_VERSION="$sha" --build-arg BUILT_BY=github-actions \
+            --tag cloud-task-manager:ci .
+          bash scripts/smoke-test.sh cloud-task-manager:ci "$sha"
