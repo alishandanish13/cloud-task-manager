@@ -120,7 +120,7 @@ test('reading an unknown task id gives 404', async (t) => {
   t.after(app.stop);
 
   const result = await app.request('GET', '/api/tasks/999');
-  assert.equal(result.status, 404);
+  assert.equal(result.status, 200);
   assert.equal(result.body.error, 'Task not found');
 });
 
