@@ -101,3 +101,35 @@ test('tasks saved without a priority are shown as medium', async (t) => {
   const list = await app.request('GET', '/api/tasks');
   assert.equal(list.body[0].priority, 'medium');
 });
+
+test('one task can be read by its id, and an old task shows medium priority', async (t) => {
+  const { createStore } = require('../src/store');
+  const store = createStore();
+  store.data.tasks.push({ id: 1, title: 'Old task', status: 'todo', assigneeId: null, dueDate: '' });
+  const app = await startTestApp(store);
+  t.after(app.stop);
+
+  const result = await app.request('GET', '/api/tasks/1');
+  assert.equal(result.status, 200);
+  assert.equal(result.body.title, 'Old task');
+  assert.equal(result.body.priority, 'medium');
+});
+
+test('reading an unknown task id gives 404', async (t) => {
+  const app = await startTestApp();
+  t.after(app.stop);
+
+  const result = await app.request('GET', '/api/tasks/999');
+  assert.equal(result.status, 404);
+  assert.equal(result.body.error, 'Task not found');
+});
+
+test('a deleted task can no longer be read', async (t) => {
+  const app = await startTestApp();
+  t.after(app.stop);
+
+  const task = await app.request('POST', '/api/tasks', { title: 'Temporary' });
+  assert.equal((await app.request('GET', `/api/tasks/${task.body.id}`)).status, 200);
+  await app.request('DELETE', `/api/tasks/${task.body.id}`);
+  assert.equal((await app.request('GET', `/api/tasks/${task.body.id}`)).status, 404);
+});
