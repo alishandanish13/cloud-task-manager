@@ -76,6 +76,11 @@ function tasksRouter(store) {
     res.status(201).json(task);
   });
 
+  router.get('/:id', (req, res) => {
+    const task = findById(store.data.tasks, req.params.id, 'Task');
+    res.json(withPriority(task));
+  });
+
   router.patch('/:id', (req, res) => {
     const task = findById(store.data.tasks, req.params.id, 'Task');
     const body = req.body ?? {};
