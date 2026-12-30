@@ -134,11 +134,3 @@ To create the Azure parts, copy `azure/config.example.env` to `azure/config.env`
 - There is no login, so do not enter private information.
 - Data is kept in one file, which suits a single running copy of the app.
 
-## Team
-
-| Member | GitHub | Part |
-|---|---|---|
-| Ali Shan Danish | alishandanish13 | [part] |
-| [name] | [username] | [part] |
-| [name] | [username] | [part] |
-| [name] | [username] | [part] |
