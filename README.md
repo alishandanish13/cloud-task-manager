@@ -139,6 +139,6 @@ To create the Azure parts, copy `azure/config.example.env` to `azure/config.env`
 | Member | GitHub | Part |
 |---|---|---|
 | Ali Shan Danish | alishandanish13 | [part] |
-| [name] | [username] | [part] |
+| Shaherr |  ||
 | [name] | [username] | [part] |
 | [name] | [username] | [part] |
